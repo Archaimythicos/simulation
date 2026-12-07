@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>*{margin:0;padding:0;box-sizing:border-box;list-style:none;font:inherit;color:#EEEEEE}body{overflow:hidden;}#canvas{width:100vw;height:100vh;}div{position:absolute;top:0;left:0;margin:1rem;padding:1rem;background-color:#444444;}ul{display:hidden;}.is-open{display:block;background-color: #888888;padding:0.5rem;}ul button{background-color:transparent;width:100%;}li:hover{background-color:#666666;}button{text-align:left;appearance:none;-webkit-appearance:none;border-radius:0;border:none;background-color:#555555;}h2{font-weight:800;font-size: 1.25rem;}</style>
+    <meta charset = "UTF-8">
+    <title>Astronomy Simulation</title>
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+    <div>
+      <h2>Camera Position</h2>
+      <p>Camera X: <span id="camx"></span></p>
+      <p>Camera Y: <span id="camy"></span></p>
+      <p>Camera Z: <span id="camz"></span></p>
+      <br>
+      <button id="goto">Go To: <span id="locked">Free Camera</span></button>
+      <ul id="menu" hidden></ul>
+      <br><br>
+      <h2>Time</h2>
+      <p>Time: <span id="time"></span> seconds</p>
+
+    </div>
+    <script>window.onerror=(message, source, lineno, colno, error)=>{alert(`Error: ${message}\nFile: ${source}\nLine: ${lineno}:${colno}`);}</script>
+    <script>
+
+const keys = {ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false, " ": false, Shift: false}
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const displayX = document.getElementById("camx");
+const displayY = document.getElementById("camy");
+const displayZ = document.getElementById("camz");
+const displayTime = document.getElementById("time");
+const menu = document.getElementById("menu");
+const lockedBody = document.getElementById("locked");
+const goto = document.getElementById("goto");
+
+
+
+
+//name: english, distance: mil km, period: s, orbit: english, size (radius): km
+const bodies = [
+  {name: "The Sun", distance: 0, period: 1, orbit: "none", size: 895750, rotation: 2160000},
+  {name: "Planet A", distance : 3.6, period: 111600, orbit: "The Sun", size: 7352, rotation: 111600},
+  {name: "Earth", distance : 296, period: 82339200, orbit: "The Sun", size: 6644, rotation: 86400},
+  {name: "Moon A", distance : 0.4, period: 2332800, orbit: "Earth", size: 1932, rotation: 2332800},
+  {name: "Moon B", distance : 0.95, period: 8640000, orbit: "Earth", size: 809, rotation: 8640000},
+  {name: "Planet C", distance : 784, period: 323713379, orbit: "The Sun", size: 13095, rotation: 14520000},
+  {name: "Planet D", distance : 4700, period: 5206897080, orbit: "The Sun", size: 13095, rotation: 21600},
+];
+let hash = {};
+
+let time = 100000000n;
+let scale = 1;
+let camX = 0;
+let camY = 0;
+
+let lockedName = null;
+
+function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.scale(dpr, dpr);
+}
+
+function draw(i) {
+  if (lockedName !== null) {
+    const rotation = Number(time % BigInt(hash[lockedName].rotation)) * 2 * Math.PI / hash[lockedName].rotation;
+  }
+  ctx.fillStyle = "#555555";
+  ctx.strokeStyle = "#0000FF";
+  ctx.font = "20px serif"
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  const renderX = (bodies[i].x - camX) / scale  + canvas.width / 2;
+  const renderY = (bodies[i].y - camY) / scale + canvas.height / 2;
+  const renderSize = Math.max(3, bodies[i].size / scale / 1000000);
+  ctx.arc(renderX, renderY, renderSize, 0, 2 * Math.PI);
+  ctx.fillStyle = "#0000FF";
+  ctx.fillText(bodies[i].name, renderX + 20 + renderSize, renderY);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function calculate(i) {
+  if (bodies[i].orbit == "none") {return;}
+  let progress = Number(time % BigInt(bodies[i].period)) / bodies[i].period;
+  bodies[i].x = hash[bodies[i].orbit].x + Math.cos(2 * Math.PI * progress) * bodies[i].distance;
+  bodies[i].y = hash[bodies[i].orbit].y + Math.sin(2 * Math.PI * progress) * bodies[i].distance;
+}
+
+function init() {
+  menu.innerHTML = "";
+  hash = {};
+  const createItem = (label) => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = label;
+    btn.dataset.target = label;
+    li.appendChild(btn);
+    return li;
+  }
+  menu.appendChild(createItem("Liberate Camera"));
+  for (let i = 0; i < bodies.length; i++) {
+    bodies[i].x = 0;
+    bodies[i].y = 0;
+    hash[bodies[i].name] = bodies[i];
+    menu.appendChild(createItem(bodies[i].name));
+  }
+}
+
+function loop() {
+  displayX.innerText = camX;
+  displayY.innerText = camY;
+  displayZ.innerText = scale;
+  displayTime.innerText = time - 100000000n;
+  time += 36000n;
+  if (keys.ArrowUp) {camY -= 10 * scale;}
+  if (keys.ArrowDown) {camY += 10 * scale;}
+  if (keys.ArrowLeft) {camX -= 10 * scale;}
+  if (keys.ArrowRight) {camX += 10 * scale;}
+  if (keys[" "]) {scale = scale * (3/2);}
+  if (keys.Shift) {scale = scale * (2/3);}
+  if (lockedName !== null) {
+    camX = hash[lockedName].x;
+    camY = hash[lockedName].y;
+  } 
+  ctx.fillStyle = "#111111";
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  for (let i = 0; i < bodies.length; i++) {
+    draw(i);
+    calculate(i);
+  }
+  requestAnimationFrame(loop);
+}
+
+init();
+resize();
+
+loop();
+
+window.addEventListener("resize", resize);
+window.addEventListener("keydown", (e) => {
+  keys[e.key] = true;
+  if (e.key==="Enter") {alert(lockedName);}
+});
+window.addEventListener("keyup", (e) => {
+  keys[e.key] = false;
+})
+window.addEventListener("mousemove", (e) => {
+
+});
+
+goto.addEventListener("click", (e) => {
+  e.stopPropagation();
+  menu.classList.toggle("is-open");
+});
+
+window.addEventListener("click", (e) => {
+  if (!menu.contains(e.target) && e.target != goto) {
+    menu.classList.remove("is-open");
+  }
+});
+
+menu.addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.textContent === "Free Camera") {
+    lockedName = null;
+    lockedBody.textContent = "Free Camera";
+  } else {
+    lockedName = btn.textContent;
+    lockedBody.textContent= btn.textContent; 
+  }
+  menu.classList.remove("is-open");
+});
+
+    </script>
+  </body>
+</html>
