@@ -8,6 +8,9 @@
   <body>
     <canvas id="canvas"></canvas>
     <div>
+      <h2>Controls:</h2>
+      <p>Zoom: Space/Shift</p>
+      <p>Move: Arrows</p>
       <h2>Camera Position</h2>
       <p>Camera X: <span id="camx"></span></p>
       <p>Camera Y: <span id="camy"></span></p>
@@ -102,7 +105,7 @@ function init() {
     li.appendChild(btn);
     return li;
   }
-  menu.appendChild(createItem("Liberate Camera"));
+  menu.appendChild(createItem("Free Camera"));
   for (let i = 0; i < bodies.length; i++) {
     bodies[i].x = 0;
     bodies[i].y = 0;
